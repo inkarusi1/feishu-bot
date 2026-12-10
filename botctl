@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# 机器人运维命令：status / start / stop / restart / logs / sync / stats
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+LABEL="com.example.feishu-bot"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+PY="$ROOT/.venv/bin/python"
+LOG_DIR="$HOME/Library/Logs/feishu-bot"
+export PATH="$HOME/.local/bin:$PATH"
+
+cmd="${1:-status}"
+
+case "$cmd" in
+  status)
+    echo "== launchd"
+    if launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then
+      launchctl print "gui/$(id -u)/$LABEL" | grep -E "state|pid|last exit" | head -5
+    else
+      echo "未安装（跑 ./deploy/install.sh）"
+    fi
+    echo "== 心跳"
+    cat "$ROOT/data/heartbeat.json" 2>/dev/null || echo "无心跳文件（服务未运行过）"
+    echo
+    echo "== 索引与问答"
+    "$PY" -m feishu_bot stats 2>/dev/null || echo "索引为空"
+    ;;
+  start)
+    launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null || launchctl kickstart -k "gui/$(id -u)/$LABEL"
+    echo "已启动"
+    ;;
+  stop)
+    launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+    echo "已停止"
+    ;;
+  restart)
+    "$0" stop; sleep 1; "$0" start
+    ;;
+  logs)
+    tail -n "${2:-80}" "$LOG_DIR/err.log" "$LOG_DIR/out.log" 2>/dev/null || echo "没有日志"
+    ;;
+  follow)
+    tail -f "$LOG_DIR/out.log" "$LOG_DIR/err.log" 2>/dev/null
+    ;;
+  sync)
+    cd "$ROOT" && sso-login lark exec -- "$PY" -m feishu_bot sync
+    ;;
+  stats)
+    "$PY" -m feishu_bot stats
+    ;;
+  *)
+    echo "用法: botctl {status|start|stop|restart|logs [n]|follow|sync|stats}"
+    exit 1
+    ;;
+esac

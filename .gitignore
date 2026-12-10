@@ -1,0 +1,11 @@
+
+# 运行期数据与缓存
+data/
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.bak.*
+.env.*
+eval/last_result.json
+*.egg-info/

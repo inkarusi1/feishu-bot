@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "feishu-bot"
+version = "0.1.0"
+description = "飞书上的个人文档数字替身：长连接收消息，基于本人文档回答并给出来源"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "lark-oapi>=1.4",
+    "jieba>=0.42",
+    "bm25s>=0.2",
+    "anthropic>=0.40",
+    "pydantic-settings>=2.4",
+    "structlog>=24.1",
+    "pillow>=10.0",
+    "pypdf>=4.0",
+    "python-docx>=1.1",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+feishu-bot = "feishu_bot.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
